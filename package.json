@@ -7,6 +7,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "scan": "tsx src/scripts/auditScanner.ts",
+    "enforce-retention": "tsx src/scripts/retentionEnforcer.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed"

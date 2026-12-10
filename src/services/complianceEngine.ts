@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { ComplianceRule, TransactionChannel } from "@prisma/client";
 
 export const LCTR_THRESHOLD_CAD = 10_000;
@@ -155,6 +156,32 @@ export function generateWindowHash(
   }
 
   return `${customerId}_${isoAnchor}`;
+}
+
+/**
+ * Generates a deterministic redacted customer placeholder (`REDACTED-<8-char-hash>`)
+ * so expired PII is removed while preserving audit linkability across records.
+ */
+export function redactCustomerName(customerId: string): string {
+  const digest = crypto
+    .createHash("sha256")
+    .update(`fintrac-guard:pii:${customerId}`)
+    .digest("hex")
+    .slice(0, 8)
+    .toUpperCase();
+
+  return `REDACTED-${digest}`;
+}
+
+/**
+ * Masks an account number to retain only the final 4 characters (e.g., `****1234`).
+ */
+export function maskAccountNumber(accountNumber: string): string {
+  const cleaned = accountNumber.trim();
+  if (cleaned.length <= 4) {
+    return "****";
+  }
+  return `****${cleaned.slice(-4)}`;
 }
 
 /**
