@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum TransactionChannel {
+  BRANCH
+  ATM
+  WIRE
+}
+
+enum ComplianceRule {
+  LCTR_24H_STRUCTURING
+  EFTR_WIRE
+}
+
+enum FlagStatus {
+  PENDING
+  FILED
+  DISMISSED
+}
+
+enum AuditAction {
+  SCAN_COMPLETED
+  FLAG_CREATED
+  PII_ANONYMIZED
+  REPORT_EXPORTED
+}
+
+model Transaction {
+  id                 Int                @id @default(autoincrement())
+  externalTxId       String             @unique @db.VarChar(64)
+  customerId         String             @db.VarChar(64)
+  customerName       String             @db.VarChar(150)
+  accountNumber      String             @db.VarChar(32)
+  amountCad          Decimal            @db.Decimal(12, 2)
+  channel            TransactionChannel
+  occurredAt         DateTime
+  retentionExpiresAt DateTime
+  isAnonymized       Boolean            @default(false)
+
+  @@index([customerId, occurredAt])
+  @@index([retentionExpiresAt, isAnonymized])
+}
+
+model ComplianceFlag {
+  id               Int            @id @default(autoincrement())
+  windowHash       String         @unique @db.VarChar(128)
+  customerId       String         @db.VarChar(64)
+  ruleTriggered    ComplianceRule
+  totalAmountCad   Decimal        @db.Decimal(12, 2)
+  transactionCount Int
+  filingDeadline   DateTime
+  status           FlagStatus     @default(PENDING)
+  createdAt        DateTime       @default(now())
+
+  @@index([customerId])
+  @@index([status, filingDeadline])
+}
+
+model AuditLog {
+  id        Int         @id @default(autoincrement())
+  action    AuditAction
+  actor     String      @db.VarChar(100)
+  details   String      @db.Text
+  createdAt DateTime    @default(now())
+
+  @@index([action, createdAt])
+}

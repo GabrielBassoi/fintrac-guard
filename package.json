@@ -1,0 +1,40 @@
+{
+  "name": "fintrac-guard",
+  "version": "1.0.0",
+  "description": "FINTRAC-Guard: Automated AML & Audit Compliance Suite for Canadian retail banking operations.",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "prisma db seed"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "keywords": [
+    "fintrac",
+    "aml",
+    "compliance",
+    "audit",
+    "typescript",
+    "express",
+    "prisma",
+    "mysql"
+  ],
+  "author": "Gabriel Bassoi",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^6.5.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.13.10",
+    "prisma": "^6.5.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
