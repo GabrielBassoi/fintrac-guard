@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FINTRAC-Guard | AML &amp; Audit Compliance Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <%
+    const formatCad = (val) =>
+      "$" + Number(val).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  %>
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-950 text-white border-b-4 border-emerald-600 shadow-sm">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-lg bg-emerald-600 flex items-center justify-center font-bold text-lg tracking-tight shadow">
+          FG
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl font-bold tracking-tight">FINTRAC-Guard</h1>
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              PCMLTFA Compliance
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Automated AML Structuring Triage &amp; Audit Compliance Suite · Canadian Retail Banking
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span class="hidden md:inline-block text-xs text-slate-400">
+          Synced: <span class="text-slate-200 font-mono"><%= generatedAtUtc %></span>
+        </span>
+        <a
+          href="/export/csv<%= activeStatusFilter !== 'ALL' ? '?status=' + encodeURIComponent(activeStatusFilter) : '' %>"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shadow-sm"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          Export Audit CSV
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <% if (notice) { %>
+      <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 flex items-center justify-between text-sm text-emerald-900">
+        <div class="flex items-center gap-2">
+          <span class="inline-block h-2.5 w-2.5 rounded-full bg-emerald-600"></span>
+          <span class="font-medium"><%= notice %></span>
+        </div>
+        <a href="/" class="text-xs font-semibold text-emerald-700 hover:underline">Dismiss</a>
+      </div>
+    <% } %>
+
+    <!-- Executive KPI Summary Cards -->
+    <section aria-label="Compliance Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <!-- KPI 1: Pending LCTR Alerts -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending LCTR Alerts</p>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            24h Rule
+          </span>
+        </div>
+        <p class="mt-3 text-3xl font-bold text-slate-900"><%= kpis.pendingLctrCount %></p>
+        <p class="mt-1 text-xs text-slate-500">
+          <%= kpis.totalPendingCount %> total pending (<%= kpis.pendingEftrCount %> EFTR wire)
+        </p>
+      </div>
+
+      <!-- KPI 2: Total Flagged Volume (CAD) -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Flagged Volume (CAD)</p>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">
+            &ge; $10K CAD
+          </span>
+        </div>
+        <p class="mt-3 text-3xl font-bold text-slate-900"><%= formatCad(kpis.totalFlaggedVolumeCad) %></p>
+        <p class="mt-1 text-xs text-slate-500">
+          <%= formatCad(kpis.pendingVolumeCad) %> awaiting officer review
+        </p>
+      </div>
+
+      <!-- KPI 3: Records Anonymized -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Records Anonymized</p>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+            5-Yr Purge
+          </span>
+        </div>
+        <p class="mt-3 text-3xl font-bold text-emerald-700"><%= kpis.anonymizedCount %></p>
+        <p class="mt-1 text-xs text-slate-500">
+          Out of <%= kpis.totalTransactions %> stored transaction records
+        </p>
+      </div>
+
+      <!-- KPI 4: Upcoming Filing Deadlines -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Upcoming Filing Deadlines</p>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">
+            Statutory SLA
+          </span>
+        </div>
+        <p class="mt-3 text-3xl font-bold text-slate-900"><%= kpis.upcomingDeadlineCount %></p>
+        <p class="mt-1 text-xs text-slate-500">
+          <% if (kpis.nextDeadlineDate) { %>
+            Next due <span class="font-semibold text-slate-700"><%= kpis.nextDeadlineDate %></span> (<%= kpis.nextDeadlineLabel %>)
+          <% } else { %>
+            No pending FINTRAC deadlines
+          <% } %>
+        </p>
+      </div>
+    </section>
+
+    <!-- Compliance Officer Triage Table -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">AML Compliance Alert Triage Queue</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Review 24-hour rolling structuring windows, inspect contributing deposits, and log FINTRAC filing decisions.
+          </p>
+        </div>
+
+        <!-- Status Filter Tabs -->
+        <nav aria-label="Filter alerts by status" class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+          <% const tabs = [
+            { key: "ALL", label: "All", count: statusCounts.ALL },
+            { key: "PENDING", label: "Pending", count: statusCounts.PENDING },
+            { key: "FILED", label: "Filed", count: statusCounts.FILED },
+            { key: "DISMISSED", label: "Dismissed", count: statusCounts.DISMISSED },
+          ]; %>
+          <% tabs.forEach((tab) => { %>
+            <a
+              href="/<%= tab.key === 'ALL' ? '' : '?status=' + tab.key %>"
+              class="px-3 py-1.5 rounded-md transition <%= activeStatusFilter === tab.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' %>"
+            >
+              <%= tab.label %>
+              <span class="ml-1 text-[11px] <%= activeStatusFilter === tab.key ? 'text-emerald-700' : 'text-slate-400' %>">
+                (<%= tab.count %>)
+              </span>
+            </a>
+          <% }); %>
+        </nav>
+      </div>
+
+      <% if (flags.length === 0) { %>
+        <div class="px-6 py-12 text-center text-sm text-slate-500">
+          No compliance flags match the selected filter.
+        </div>
+      <% } else { %>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-5 py-3.5">Case &amp; Customer</th>
+                <th class="px-5 py-3.5">Rule &amp; Volume</th>
+                <th class="px-5 py-3.5">Contributing Transactions (24h Window)</th>
+                <th class="px-5 py-3.5">FINTRAC Deadline</th>
+                <th class="px-5 py-3.5">Status</th>
+                <th class="px-5 py-3.5 text-right">Officer Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 bg-white">
+              <% flags.forEach((flag) => { %>
+                <tr class="hover:bg-slate-50/80 transition align-top">
+                  <!-- Case & Customer -->
+                  <td class="px-5 py-4 whitespace-nowrap">
+                    <div class="font-semibold text-slate-900"><%= flag.customerName %></div>
+                    <div class="text-xs text-slate-500 font-mono mt-0.5">
+                      #<%= flag.id %> · <%= flag.customerId %>
+                    </div>
+                    <div class="text-[11px] text-slate-400 font-mono mt-0.5">
+                      Acct: <%= flag.accountNumber %>
+                    </div>
+                  </td>
+
+                  <!-- Rule & Volume -->
+                  <td class="px-5 py-4 whitespace-nowrap">
+                    <% if (flag.ruleTriggered === "LCTR_24H_STRUCTURING") { %>
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200">
+                        LCTR 24h Structuring
+                      </span>
+                    <% } else { %>
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-900 border border-indigo-200">
+                        EFTR Wire &ge; $10K
+                      </span>
+                    <% } %>
+                    <div class="mt-2 text-base font-bold text-slate-900">
+                      <%= formatCad(flag.totalAmountCad) %>
+                    </div>
+                    <div class="text-xs text-slate-500">
+                      <%= flag.transactionCount %> transaction<%= flag.transactionCount === 1 ? "" : "s" %>
+                    </div>
+                  </td>
+
+                  <!-- Contributing Transactions -->
+                  <td class="px-5 py-4">
+                    <ul class="space-y-1.5 min-w-[260px]">
+                      <% flag.contributingTransactions.forEach((tx) => { %>
+                        <li class="flex items-center justify-between gap-3 text-xs bg-slate-50 border border-slate-200/80 rounded-md px-2.5 py-1.5">
+                          <div class="flex items-center gap-2">
+                            <span class="font-mono font-semibold text-slate-700"><%= tx.externalTxId %></span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide <%= tx.channel === 'WIRE' ? 'bg-indigo-100 text-indigo-800' : tx.channel === 'ATM' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800' %>">
+                              <%= tx.channel %>
+                            </span>
+                          </div>
+                          <div class="text-right">
+                            <span class="font-semibold text-slate-900"><%= formatCad(tx.amountCad) %></span>
+                            <span class="block text-[10px] text-slate-400 font-mono"><%= tx.occurredAtShort %></span>
+                          </div>
+                        </li>
+                      <% }); %>
+                    </ul>
+                  </td>
+
+                  <!-- FINTRAC Deadline & Countdown Badge -->
+                  <td class="px-5 py-4 whitespace-nowrap">
+                    <div class="font-mono text-xs font-semibold text-slate-800">
+                      <%= flag.filingDeadlineIso %>
+                    </div>
+                    <div class="mt-1.5">
+                      <% if (flag.urgency === "OVERDUE") { %>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white">
+                          <%= flag.countdownLabel %>
+                        </span>
+                      <% } else if (flag.urgency === "URGENT") { %>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200">
+                          <%= flag.countdownLabel %>
+                        </span>
+                      <% } else if (flag.urgency === "SOON") { %>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                          <%= flag.countdownLabel %>
+                        </span>
+                      <% } else if (flag.urgency === "NORMAL") { %>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          <%= flag.countdownLabel %>
+                        </span>
+                      <% } else { %>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+                          <%= flag.countdownLabel %>
+                        </span>
+                      <% } %>
+                    </div>
+                  </td>
+
+                  <!-- Status -->
+                  <td class="px-5 py-4 whitespace-nowrap">
+                    <% if (flag.status === "PENDING") { %>
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                        <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                        PENDING
+                      </span>
+                    <% } else if (flag.status === "FILED") { %>
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                        FILED
+                      </span>
+                    <% } else { %>
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+                        DISMISSED
+                      </span>
+                    <% } %>
+                  </td>
+
+                  <!-- Triage Action Buttons -->
+                  <td class="px-5 py-4 whitespace-nowrap text-right">
+                    <div class="inline-flex items-center gap-2">
+                      <% if (flag.status === "PENDING") { %>
+                        <form method="POST" action="/flags/<%= flag.id %>/status" class="inline">
+                          <input type="hidden" name="status" value="FILED" />
+                          <input type="hidden" name="returnStatus" value="<%= activeStatusFilter %>" />
+                          <button
+                            type="submit"
+                            class="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-sm cursor-pointer"
+                          >
+                            Mark Filed
+                          </button>
+                        </form>
+                        <form method="POST" action="/flags/<%= flag.id %>/status" class="inline">
+                          <input type="hidden" name="status" value="DISMISSED" />
+                          <input type="hidden" name="returnStatus" value="<%= activeStatusFilter %>" />
+                          <button
+                            type="submit"
+                            class="px-3 py-1.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer"
+                          >
+                            Dismiss
+                          </button>
+                        </form>
+                      <% } else { %>
+                        <form method="POST" action="/flags/<%= flag.id %>/status" class="inline">
+                          <input type="hidden" name="status" value="PENDING" />
+                          <input type="hidden" name="returnStatus" value="<%= activeStatusFilter %>" />
+                          <button
+                            type="submit"
+                            class="px-3 py-1.5 rounded-md bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-medium transition cursor-pointer"
+                          >
+                            Reopen
+                          </button>
+                        </form>
+                      <% } %>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <!-- Immutable Audit Trail -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Immutable Compliance Audit Log</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Latest 10 system scans, PII retention purges, triage decisions, and audit exports.
+          </p>
+        </div>
+        <span class="text-xs font-mono text-slate-400">Append-Only Ledger</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-xs">
+          <thead class="bg-slate-50 text-left font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-5 py-3">Timestamp (UTC)</th>
+              <th class="px-5 py-3">Action</th>
+              <th class="px-5 py-3">Actor</th>
+              <th class="px-5 py-3">Audit Details</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% auditLogs.forEach((entry) => { %>
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3 whitespace-nowrap font-mono text-slate-500">
+                  <%= entry.createdAtShort %>
+                </td>
+                <td class="px-5 py-3 whitespace-nowrap">
+                  <span class="inline-flex px-2 py-0.5 rounded font-mono font-semibold text-[11px] <%=
+                    entry.action === 'PII_ANONYMIZED' ? 'bg-emerald-100 text-emerald-800' :
+                    entry.action === 'FLAG_CREATED' ? 'bg-amber-100 text-amber-800' :
+                    entry.action === 'FLAG_STATUS_UPDATED' ? 'bg-sky-100 text-sky-800' :
+                    entry.action === 'REPORT_EXPORTED' ? 'bg-indigo-100 text-indigo-800' :
+                    'bg-slate-100 text-slate-700'
+                  %>">
+                    <%= entry.action %>
+                  </span>
+                </td>
+                <td class="px-5 py-3 whitespace-nowrap font-medium text-slate-700">
+                  <%= entry.actor %>
+                </td>
+                <td class="px-5 py-3 text-slate-600">
+                  <%= entry.details %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

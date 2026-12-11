@@ -12,13 +12,13 @@
 **How to Run It:**
 1. Clone and install dependencies:
    ```bash
-   git clone https://github.com/<your-username>/fintrac-guard.git && cd fintrac-guard
+   git clone https://github.com/GabrielBassoi/fintrac-guard.git && cd fintrac-guard
    npm install
    ```
 2. Configure environment and initialize MySQL:
    ```bash
    cp .env.example .env
-   npx prisma migrate dev --name init && npx prisma db seed
+   npx prisma migrate dev && npx prisma db seed
    ```
 3. Run the automated compliance scripts:
    ```bash
@@ -40,4 +40,4 @@
 ## Data Model Overview (`prisma/schema.prisma`)
 * **`Transaction`:** Stores branch, ATM, and wire transaction logs along with `retentionExpiresAt` (5-year PCMLTFA boundary) and `isAnonymized` status.
 * **`ComplianceFlag`:** Tracks deduplicated AML alerts (`LCTR_24H_STRUCTURING`, `EFTR_WIRE`) via a unique `windowHash`, aggregated CAD total, transaction count, 15-day statutory `filingDeadline`, and triage status (`PENDING`, `FILED`, `DISMISSED`).
-* **`AuditLog`:** Immutable compliance event ledger recording `SCAN_COMPLETED`, `FLAG_CREATED`, `PII_ANONYMIZED`, and `REPORT_EXPORTED` actions.
+* **`AuditLog`:** Immutable compliance event ledger recording `SCAN_COMPLETED`, `FLAG_CREATED`, `FLAG_STATUS_UPDATED`, `PII_ANONYMIZED`, and `REPORT_EXPORTED` actions.

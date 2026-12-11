@@ -6,6 +6,8 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
     "scan": "tsx src/scripts/auditScanner.ts",
     "enforce-retention": "tsx src/scripts/retentionEnforcer.ts",
     "db:generate": "prisma generate",
@@ -30,6 +32,7 @@
   "dependencies": {
     "@prisma/client": "^6.5.0",
     "dotenv": "^16.4.7",
+    "ejs": "^7.0.2",
     "express": "^4.21.2"
   },
   "devDependencies": {
